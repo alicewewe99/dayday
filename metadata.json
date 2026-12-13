@@ -1,0 +1,6 @@
+{
+  "name": "老日出席統計 — 小怪獸聖誕糖果屋",
+  "description": "古怪墨線水彩童話風格的網頁版出席統計工具，支援即時預覽 LINE 與 Threads 報告、高畫質截圖儲存與 JSON 備份。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

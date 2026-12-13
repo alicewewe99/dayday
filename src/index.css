@@ -1,0 +1,153 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --paper-base: #F7F1E5;
+    --paper-card: #FFFDF8;
+    --paper-soft: #F2E9D8;
+    --ink-primary: #2D241E;
+    --ink-muted: #66584D;
+    --ink-faint: #8C7B6E;
+    --cranberry: #B84A42;
+    --cranberry-wash: #F2D8D5;
+    --pine-sage: #486E53;
+    --pine-wash: #DCE6DD;
+    --gingerbread: #B67432;
+    --gingerbread-wash: #F4E4CE;
+    --frost-slate: #4F637D;
+    --frost-wash: #DDE4EC;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--paper-base);
+    color: var(--ink-primary);
+    font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: var(--paper-base);
+    background-image:
+      radial-gradient(ellipse 46% 36% at 10% 12%, rgba(214, 224, 211, 0.55) 0%, transparent 72%),
+      radial-gradient(ellipse 42% 38% at 90% 18%, rgba(234, 208, 204, 0.50) 0%, transparent 72%),
+      radial-gradient(ellipse 50% 42% at 82% 78%, rgba(239, 224, 198, 0.55) 0%, transparent 74%),
+      radial-gradient(ellipse 44% 38% at 15% 84%, rgba(217, 224, 232, 0.48) 0%, transparent 72%),
+      radial-gradient(rgba(45, 36, 30, 0.045) 1px, transparent 0);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 24px 24px;
+    background-attachment: fixed;
+    color: var(--ink-primary);
+    overflow-x: hidden;
+  }
+}
+
+.font-storybook {
+  font-family: 'Fraunces', 'Zen Maru Gothic', 'Noto Sans TC', serif;
+}
+
+.font-numeral {
+  font-family: 'JetBrains Mono', 'Fraunces', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Quirky Wobbly Ink Borders (Organic Hand-Drawn Geometry) */
+.wobbly-card {
+  background-color: var(--paper-card);
+  border: 2px solid var(--ink-primary);
+  border-radius: 18px 24px 16px 22px / 22px 15px 24px 17px;
+  box-shadow: 4px 5px 0px rgba(45, 36, 30, 0.16);
+}
+
+.wobbly-card-alt {
+  background-color: var(--paper-card);
+  border: 2px solid var(--ink-primary);
+  border-radius: 22px 15px 24px 17px / 17px 23px 16px 21px;
+  box-shadow: 4px 5px 0px rgba(45, 36, 30, 0.16);
+}
+
+.wobbly-frame {
+  border: 2px solid var(--ink-primary);
+  border-radius: 20px 14px 22px 16px / 15px 22px 16px 20px;
+}
+
+.wobbly-btn {
+  border: 2px solid var(--ink-primary);
+  border-radius: 13px 17px 14px 16px / 16px 13px 17px 14px;
+  box-shadow: 2px 3px 0px var(--ink-primary);
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.15s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.15s ease;
+}
+
+.wobbly-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 4px 0px var(--ink-primary);
+}
+
+.wobbly-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 0px 1px 0px var(--ink-primary);
+}
+
+.wobbly-input {
+  background-color: #FFFFFF;
+  border: 2px solid var(--ink-primary);
+  border-radius: 11px 15px 12px 14px / 14px 11px 15px 12px;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.wobbly-input:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(182, 116, 50, 0.25);
+}
+
+/* Muted Watercolour Wash Card Tints */
+.wash-gingerbread {
+  background-image: radial-gradient(circle at 88% 12%, rgba(244, 228, 206, 0.85) 0%, rgba(255, 253, 248, 0.95) 68%);
+}
+
+.wash-cranberry {
+  background-image: radial-gradient(circle at 12% 14%, rgba(242, 216, 213, 0.78) 0%, rgba(255, 253, 248, 0.96) 66%);
+}
+
+.wash-pine {
+  background-image: radial-gradient(circle at 88% 16%, rgba(220, 230, 221, 0.82) 0%, rgba(255, 253, 248, 0.96) 68%);
+}
+
+.wash-frost {
+  background-image: radial-gradient(circle at 14% 16%, rgba(221, 228, 236, 0.82) 0%, rgba(255, 253, 248, 0.96) 68%);
+}
+
+/* Ensure mobile long-press image saving works seamlessly */
+.touch-allow-save {
+  -webkit-touch-callout: default !important;
+  user-select: auto !important;
+  pointer-events: auto !important;
+}
+
+/* Custom storybook scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--paper-soft);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #B9AA9A;
+  border: 2px solid var(--paper-soft);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ink-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>老日出席統計 - 瑪麗歐蘑菇海洋冒險風格</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            /* 經典瑪麗歐水下關卡深藍色 */
+            background-color: #2038ec; 
+            background-image: 
+                radial-gradient(rgba(255,255,255,0.15) 15%, transparent 16%),
+                radial-gradient(rgba(255,255,255,0.15) 15%, transparent 16%);
+            background-size: 60px 60px;
+            background-position: 0 0, 30px 30px;
+            overflow-x: hidden;
+            position: relative;
+        }
+        .pixel-font {
+            font-family: 'Press Start 2P', monospace;
+        }
+        
+        /* 珊瑚紅 */
+        .mario-box {
+            background: #d82800;
+            border: 4px solid #000;
+            box-shadow: inset -4px -4px 0px #881800, 4px 4px 0px #000;
+        }
+        /* 海草綠 */
+        .yoshi-box {
+            background: #008800;
+            border: 4px solid #000;
+            box-shadow: inset -4px -4px 0px #005000, 4px 4px 0px #000;
+        }
+        /* 寶藏黃 */
+        .coin-box {
+            background: #f8b800;
+            border: 4px solid #000;
+            box-shadow: inset -4px -4px 0px #b87800, 4px 4px 0px #000;
+        }
+        
+        .btn-pixel {
+            border: 3px solid #000;
+            box-shadow: 3px 3px 0px #000;
+            transition: all 0.1s ease;
+        }
+        .btn-pixel:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0px #000;
+        }
+
+        /* 確保長按下載能運作的 CSS */
+        .touch-allow-save {
+            -webkit-touch-callout: default !important;
+            user-select: auto !important;
+            pointer-events: auto !important;
+        }
+
+        /* 動態泡泡特效 */
+        .bubble {
+            position: absolute;
+            bottom: -30px;
+            background-color: rgba(255, 255, 255, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            border-radius: 50%;
+            animation: rise 5s infinite ease-in;
+        }
+        @keyframes rise {
+            0% { bottom: -30px; transform: translateX(0); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { bottom: 100vh; transform: translateX(20px); opacity: 0; }
+        }
+
+        /* 自定義捲軸 - 海洋黃金配色 */
+        ::-webkit-scrollbar { width: 10px; height: 10px; }
+        ::-webkit-scrollbar-track { background: #0058f8; border: 2px solid #000; }
+        ::-webkit-scrollbar-thumb { background: #f8b800; border: 2px solid #000; }
+    </style>
+</head>
+<body class="text-gray-900 pb-12 z-0">
+
+    <!-- 動態泡泡容器 -->
+    <div id="bubbles-container" class="fixed inset-0 pointer-events-none z-[-1] overflow-hidden"></div>
+
+    <!-- 頂部標題列 -->
+    <header class="bg-[#0058f8] border-b-8 border-black py-3 px-6 text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-[1600px] mx-auto flex flex-row justify-between items-center gap-4 flex-wrap">
+            <div class="flex items-center gap-3">
+                <span class="text-3xl drop-shadow-[2px_2px_0px_#000]">🍄🌊</span>
+                <h1 class="text-base md:text-xl font-black tracking-wider pixel-font text-white drop-shadow-[2px_2px_0px_#000]">
+                    老日出席統計 <span class="text-yellow-300 ml-2 text-xs md:text-sm">蘑菇海洋冒險版</span>
+                </h1>
+            </div>
+            <div class="flex flex-row gap-2 items-center flex-wrap">
+                <!-- 下載為單機安裝檔按鈕 -->
+                <button onclick="downloadSelfApp()" class="btn-pixel bg-yellow-400 text-black font-bold px-3 py-2 text-xs pixel-font" title="下載完整安裝程式至電腦">💻 下載安裝程式</button>
+                <!-- 建立桌面捷徑教學按鈕 -->
+                <button onclick="showInstallGuide()" class="btn-pixel bg-green-400 text-black font-bold px-3 py-2 text-xs pixel-font" title="查看桌面安裝說明">📌 安裝教學</button>
+                <!-- 檔案匯入匯出按鈕 -->
+                <button onclick="exportData()" class="btn-pixel bg-cyan-400 text-black font-bold px-3 py-2 text-xs pixel-font" title="匯出資料備份">💾 匯出資料</button>
+                <label class="btn-pixel bg-purple-500 text-white font-bold px-3 py-2 text-xs pixel-font cursor-pointer" title="匯入資料還原">
+                    📂 匯入資料 <input type="file" id="import-file" accept=".json" onchange="importData(event)" class="hidden">
+                </label>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主容器：電腦橫式左右分割佈局 -->
+    <main class="max-w-[1600px] mx-auto px-4 mt-6 z-10 relative">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- 左側：編輯表單與輸入區 (佔 7 欄) -->
+            <div id="section-edit" class="lg:col-span-7 space-y-6">
+                
+                <!-- 基本資訊與人數統計 -->
+                <div class="coin-box p-5 rounded-none text-black">
+                    <h2 class="text-base font-black mb-3 flex items-center gap-2 pixel-font text-white drop-shadow-[2px_2px_0px_#000]">
+                        <span>🐚</span> 關卡數據與日期設定
+                    </h2>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block font-bold mb-1 text-xs">📅 選擇日期：</label>
+                            <input type="date" id="input-date" class="w-full border-3 border-black p-1.5 bg-white font-bold text-xs focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1 text-xs">🛏️ 佔床數：</label>
+                            <input type="number" id="num-bed" placeholder="" min="0" class="w-full border-3 border-black p-1.5 bg-white font-bold text-xs focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1 text-xs">⏳ 半天出席：</label>
+                            <input type="number" id="num-half" placeholder="" min="0" oninput="calculateTotal()" class="w-full border-3 border-black p-1.5 bg-white font-bold text-xs focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1 text-xs">☀️ 整天出席：</label>
+                            <input type="number" id="num-full" placeholder="" min="0" oninput="calculateTotal()" class="w-full border-3 border-black p-1.5 bg-white font-bold text-xs focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1 text-xs">🏰 據點人數：</label>
+                            <input type="number" id="num-base" placeholder="" min="0" oninput="calculateTotal()" class="w-full border-3 border-black p-1.5 bg-white font-bold text-xs focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1 text-xs">💤 休息：</label>
+                            <input type="number" id="num-rest" placeholder="" min="0" oninput="calculateTotal()" class="w-full border-3 border-black p-1.5 bg-white font-bold text-xs focus:outline-none">
+                        </div>
+                    </div>
+                    <div class="mt-3 p-3 bg-yellow-100 border-3 border-black flex justify-between items-center">
+                        <span class="font-black text-sm">👑 總人數 (自動計算)：</span>
+                        <span id="display-total" class="text-xl font-black text-red-600 pixel-font drop-shadow-[1px_1px_0px_#fff]">0</span>
+                    </div>
+                </div>
+
+                <!-- 半天名單與試行名單 -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- 半天名單 -->
+                    <div class="mario-box p-4 text-white">
+                        <h3 class="font-black mb-2 text-sm flex items-center gap-2 drop-shadow-[1px_1px_0px_#000]">⏳ 半天名單 (直接輸入)</h3>
+                        <textarea id="input-half-list" rows="3" placeholder="請輸入姓名或備註，例如：小明 (半天)" class="w-full border-3 border-black p-2 text-black font-bold text-xs focus:outline-none" oninput="generatePreviews()"></textarea>
+                    </div>
+
+                    <!-- 試行名單 -->
+                    <div class="yoshi-box p-4 text-white">
+                        <h3 class="font-black mb-2 text-sm flex items-center gap-2 drop-shadow-[1px_1px_0px_#000]">🦖 試行名單 (逐項新增)</h3>
+                        <div class="flex gap-1 mb-2">
+                            <input type="text" id="trial-name" placeholder="姓名" class="w-1/3 border-3 border-black p-1 text-black font-bold text-xs">
+                            <input type="text" id="trial-status" placeholder="試行狀況" class="w-1/2 border-3 border-black p-1 text-black font-bold text-xs">
+                            <button onclick="addItem('trial')" class="btn-pixel bg-yellow-400 text-black px-2 font-black text-xs">＋</button>
+                        </div>
+                        <ul id="list-trial" class="space-y-1 max-h-28 overflow-y-auto"></ul>
+                    </div>
+                </div>
+
+                <!-- 請假名單與出入院名單 -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- 請假名單 -->
+                    <div class="coin-box p-4 text-black">
+                        <h3 class="font-black mb-2 text-sm flex items-center gap-2">📋 請假名單 (逐項新增)</h3>
+                        <div class="space-y-2 mb-2">
+                            <div class="flex gap-1">
+                                <input type="text" id="leave-name" placeholder="姓名" class="w-1/3 border-3 border-black p-1 bg-white font-bold text-xs">
+                                <select id="leave-reason-type" onchange="toggleCustomLeave()" class="w-2/3 border-3 border-black p-1 bg-white font-bold text-xs">
+                                    <option value="請假">請假</option>
+                                    <option value="門診">門診</option>
+                                    <option value="無人接送">無人接送</option>
+                                    <option value="固定休息">固定休息</option>
+                                    <option value="custom">手動輸入...</option>
+                                </select>
+                            </div>
+                            <div class="flex gap-1">
+                                <input type="text" id="leave-reason-custom" placeholder="請輸入自訂原因" class="w-full border-3 border-black p-1 bg-white font-bold text-xs hidden">
+                                <button onclick="addItem('leave')" class="w-full btn-pixel bg-red-600 text-white p-1 font-black text-xs">新增請假項目</button>
+                            </div>
+                        </div>
+                        <ul id="list-leave" class="space-y-1 max-h-28 overflow-y-auto"></ul>
+                    </div>
+
+                    <!-- 入院與出院名單 -->
+                    <div class="bg-blue-600 border-4 border-black p-4 text-white shadow-[4px_4px_0px_#000]">
+                        <h3 class="font-black mb-2 text-sm drop-shadow-[1px_1px_0px_#000]">🏥 入院 / 出院名單</h3>
+                        
+                        <!-- 入院 -->
+                        <div class="mb-3">
+                            <span class="text-xs font-bold block mb-1 drop-shadow-[1px_1px_0px_#000]">🟢 入院名單 (逐項)</span>
+                            <div class="flex gap-1 mb-1">
+                                <input type="text" id="in-name" placeholder="姓名" class="w-full border-3 border-black p-1 text-black font-bold text-xs">
+                                <button onclick="addItem('in')" class="btn-pixel bg-yellow-400 text-black px-2 font-black text-xs">＋</button>
+                            </div>
+                            <ul id="list-in" class="space-y-1 max-h-20 overflow-y-auto text-xs"></ul>
+                        </div>
+
+                        <!-- 出院 -->
+                        <div>
+                            <span class="text-xs font-bold block mb-1 drop-shadow-[1px_1px_0px_#000]">🔴 出院名單 (姓名＋原因)</span>
+                            <div class="flex gap-1 mb-1">
+                                <input type="text" id="out-name" placeholder="姓名" class="w-1/3 border-3 border-black p-1 text-black font-bold text-xs">
+                                <input type="text" id="out-reason" placeholder="出院原因" class="w-1/2 border-3 border-black p-1 text-black font-bold text-xs">
+                                <button onclick="addItem('out')" class="btn-pixel bg-yellow-400 text-black px-2 font-black text-xs">＋</button>
+                            </div>
+                            <ul id="list-out" class="space-y-1 max-h-20 overflow-y-auto text-xs"></ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 備註名單 -->
+                <div class="bg-cyan-700 border-4 border-black p-4 text-white shadow-[4px_4px_0px_#000]">
+                    <h3 class="font-black mb-2 text-sm drop-shadow-[1px_1px_0px_#000]">📝 備註事項 (逐項新增)</h3>
+                    <div class="flex gap-2 mb-2">
+                        <input type="text" id="note-name" placeholder="姓名" class="w-1/3 border-3 border-black p-2 text-black font-bold text-xs">
+                        <input type="text" id="note-desc" placeholder="備註事項" class="w-1/2 border-3 border-black p-2 text-black font-bold text-xs">
+                        <button onclick="addItem('note')" class="btn-pixel bg-yellow-400 text-black px-3 font-black text-xs">新增備註</button>
+                    </div>
+                    <ul id="list-note" class="space-y-1 max-h-24 overflow-y-auto"></ul>
+                </div>
+            </div>
+
+            <!-- 右側：Line 與 Threads 預覽及下載區 (佔 5 欄) -->
+            <div class="lg:col-span-5 space-y-6 sticky top-20">
+                
+                <!-- 預覽切換按鈕列 -->
+                <div class="flex gap-2 bg-black p-2 border-4 border-black shadow-[4px_4px_0px_#000]">
+                    <button onclick="switchPreview('line')" id="btn-prev-line" class="flex-1 btn-pixel bg-green-500 text-white font-bold py-2 text-xs pixel-font">📱 Line 預覽</button>
+                    <button onclick="switchPreview('threads')" id="btn-prev-threads" class="flex-1 btn-pixel bg-gray-300 text-black font-bold py-2 text-xs pixel-font">💬 Threads 預覽</button>
+                </div>
+
+                <!-- LINE風格預覽卡片 -->
+                <div id="section-line-preview" class="bg-white border-4 border-black p-5 shadow-[6px_6px_0px_#000]">
+                    <div class="flex justify-between items-center mb-3 border-b-3 border-black pb-2">
+                        <span class="pixel-font text-[10px] bg-green-500 text-white px-2 py-1 border-2 border-black">LINE 聊天室</span>
+                        <!-- 加入下載按鈕，並傳入按鈕元素本身 -->
+                        <button onclick="downloadImage('line-preview-card', this)" class="btn-pixel bg-blue-600 text-white px-3 py-1 text-xs font-bold flex items-center gap-1"><span class="text-[10px]">📸</span> 下載圖片</button>
+                    </div>
+
+                    <!-- 模擬 Line 聊天室框 -->
+                    <div id="line-preview-card" class="bg-[#7494c0] p-4 border-3 border-black rounded-none space-y-3">
+                        <div class="flex items-start gap-2">
+                            <div class="w-8 h-8 bg-red-500 border-2 border-black rounded-full flex items-center justify-center text-sm shadow-[2px_2px_0px_#000]">🍄</div>
+                            <div class="bg-white border-2 border-black p-3 max-w-[85%] shadow-[3px_3px_0px_#000] text-xs space-y-2">
+                                <div class="font-black border-b-2 border-dashed border-gray-300 pb-1 text-red-600">🎮 老日出席統計</div>
+                                <div id="line-content-text" class="whitespace-pre-line leading-relaxed font-medium"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- THREADS風格預覽卡片 -->
+                <div id="section-threads-preview" class="bg-white border-4 border-black p-5 shadow-[6px_6px_0px_#000] hidden">
+                    <div class="flex justify-between items-center mb-3 border-b-3 border-black pb-2">
+                        <span class="pixel-font text-[10px] bg-zinc-900 text-white px-2 py-1 border-2 border-black">THREADS</span>
+                        <!-- 加入下載按鈕，並傳入按鈕元素本身 -->
+                        <button onclick="downloadImage('threads-preview-card', this)" class="btn-pixel bg-blue-600 text-white px-3 py-1 text-xs font-bold flex items-center gap-1"><span class="text-[10px]">📸</span> 下載圖片</button>
+                    </div>
+
+                    <!-- 模擬 Threads 貼文卡片 -->
+                    <div id="threads-preview-card" class="bg-white p-4 border-3 border-black shadow-[4px_4px_0px_#000] text-black space-y-3">
+                        <!-- 貼文頭像與帳號資訊 -->
+                        <div class="flex items-center gap-3 border-b-2 border-black pb-2">
+                            <div class="w-8 h-8 bg-black text-white border-2 border-black rounded-full flex items-center justify-center font-black text-sm">@",</div>
+                            <div>
+                                <div class="font-black text-xs flex items-center gap-1">
+                                    老日出席統計
+                                    <span class="text-[10px] bg-black text-white px-1 rounded">@_dhgd</span>
+                                </div>
+                                <div id="threads-date-display" class="text-[10px] text-gray-600 font-bold"></div>
+                            </div>
+                        </div>
+
+                        <!-- 貼文內文 -->
+                        <div class="text-xs space-y-2 py-1">
+                            <div id="threads-content-text" class="whitespace-pre-line leading-relaxed font-bold"></div>
+                        </div>
+
+                        <!-- 貼文互動列裝飾 -->
+                        <div class="flex justify-between items-center pt-2 border-t-2 border-dashed border-gray-300 text-[10px] text-gray-500 font-bold">
+                            <span>💬 回覆 24</span>
+                            <span>🔄 轉發 12</span>
+                            <span>❤️ 喜歡 108</span>
+                            <span>↗ 分享</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </main>
+
+    <!-- 圖片下載專用彈跳視窗 (核心新增功能) -->
+    <div id="image-modal" class="fixed inset-0 bg-black/85 z-[100] flex flex-col items-center justify-center hidden p-4">
+        <!-- 下載說明提示 -->
+        <div class="text-center text-white mb-4 font-black pixel-font text-[10px] md:text-xs leading-6 drop-shadow-[2px_2px_0px_#000]">
+            <p class="text-green-300">📱 手機版：請直接「長按」下方圖片儲存</p>
+            <p class="mt-2 text-yellow-300">💻 電腦版：請在圖片上「按右鍵」選擇另存圖片</p>
+        </div>
+        
+        <!-- 渲染圖片容器，包含允許長按觸控的專屬 class -->
+        <div id="image-modal-content" class="max-w-full md:max-w-[80%] max-h-[60vh] overflow-y-auto border-4 border-white shadow-[0_0_25px_rgba(255,255,255,0.4)] bg-transparent">
+            <!-- 圖片插入位置 -->
+        </div>
+        
+        <!-- 按鈕區 -->
+        <div class="mt-6 flex gap-4">
+            <button onclick="triggerDirectDownload()" class="btn-pixel bg-cyan-400 text-black px-4 py-2 font-bold text-[10px] md:text-xs pixel-font shadow-[3px_3px_0px_#000]">📥 備用：點此下載</button>
+            <button onclick="closeImageModal()" class="btn-pixel bg-red-500 text-white px-4 py-2 font-bold text-[10px] md:text-xs pixel-font shadow-[3px_3px_0px_#000]">✕ 關閉視窗</button>
+        </div>
+    </div>
+
+    <!-- 安裝教學彈跳視窗 -->
+    <div id="guide-modal" class="fixed inset-0 bg-black/70 z-[100] flex items-center justify-center hidden p-4">
+        <div class="bg-white border-4 border-black p-6 max-w-lg shadow-[8px_8px_0px_#000] space-y-4 text-black">
+            <div class="flex justify-between items-center border-b-4 border-black pb-2">
+                <h3 class="font-black text-base pixel-font text-red-600">📌 電腦桌面捷徑安裝教學</h3>
+                <button onclick="closeInstallGuide()" class="btn-pixel bg-red-500 text-white px-2 py-1 font-black text-xs">✕</button>
+            </div>
+            <div class="text-xs space-y-3 font-bold leading-relaxed">
+                <p>想要像安裝桌機應用程式一樣隨時打開「老日出席統計系統」嗎？請依照以下簡單步驟：</p>
+                <div class="p-3 bg-yellow-100 border-2 border-black space-y-2">
+                    <p>1. 點擊頂部的 <span class="bg-yellow-400 px-1 border border-black">💻 下載安裝程式</span>，將本系統的獨立網頁檔案（例如 <code class="bg-white px-1">old_day_attendance_system.html</code>）存放在電腦桌面或資料夾中。</p>
+                    <p>2. 雙擊該檔案即可在任何瀏覽器（Chrome / Edge）中直接**離線執行**。</p>
+                    <p>3. <b>建立桌面捷徑（安裝為應用程式）</b>：</p>
+                    <ul class="list-disc pl-5 space-y-1 text-gray-700">
+                        <li><b>Chrome / Edge 瀏覽器</b>：點擊右上方選單（⋮），選擇 <b>「儲存與分享」</b> ➔ <b>「將頁面建立捷徑...」</b>（或 <b>「應用程式」</b> ➔ <b>「將此網站安裝為應用程式」</b>）。</li>
+                        <li>勾選<b>「在獨立視窗中開啟」</b>後點擊安裝。</li>
+                    </ul>
+                </div>
+                <p class="text-center text-blue-600">✨ 完成後，您的電腦桌面上就會出現專屬的執行圖示，點擊即可直接開啟獨立App版囉！</p>
+            </div>
+            <div class="text-center pt-2">
+                <button onclick="closeInstallGuide()" class="btn-pixel bg-black text-white font-black px-6 py-2 text-xs pixel-font">我知道了！</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 初始化海洋泡泡特效
+        function initBubbles() {
+            const container = document.getElementById('bubbles-container');
+            for (let i = 0; i < 20; i++) {
+                let bubble = document.createElement('div');
+                bubble.className = 'bubble';
+                let size = Math.random() * 15 + 8; // 8px ~ 23px
+                bubble.style.width = size + 'px';
+                bubble.style.height = size + 'px';
+                bubble.style.left = Math.random() * 100 + 'vw';
+                bubble.style.animationDuration = (Math.random() * 6 + 4) + 's';
+                bubble.style.animationDelay = (Math.random() * 5) + 's';
+                container.appendChild(bubble);
+            }
+        }
+        window.addEventListener('DOMContentLoaded', initBubbles);
+
+        // 資料儲存狀態 (維持完全一致)
+        let state = {
+            date: new Date().toISOString().split('T')[0],
+            bed: "",
+            half: "",
+            full: "",
+            base: "",
+            rest: "",
+            halfList: '',
+            trialList: [],
+            leaveList: [],
+            inList: [],
+            outList: [],
+            noteList: []
+        };
+
+        // 圖片下載全域變數
+        let currentImageUrl = '';
+        let currentImageDate = '';
+
+        // 初始化日期與自動即時預覽
+        document.getElementById('input-date').value = state.date;
+        document.getElementById('input-date').addEventListener('change', generatePreviews);
+
+        // 即時聯動事件監聽
+        ['num-bed', 'num-half', 'num-full', 'num-base', 'num-rest'].forEach(id => {
+            document.getElementById(id).addEventListener('input', generatePreviews);
+        });
+
+        // 預覽切換功能
+        function switchPreview(type) {
+            const linePrev = document.getElementById('section-line-preview');
+            const threadsPrev = document.getElementById('section-threads-preview');
+            const btnLine = document.getElementById('btn-prev-line');
+            const btnThreads = document.getElementById('btn-prev-threads');
+
+            if (type === 'line') {
+                linePrev.classList.remove('hidden');
+                threadsPrev.classList.add('hidden');
+                btnLine.className = "flex-1 btn-pixel bg-green-500 text-white font-bold py-2 text-xs pixel-font";
+                btnThreads.className = "flex-1 btn-pixel bg-gray-300 text-black font-bold py-2 text-xs pixel-font";
+            } else {
+                linePrev.classList.add('hidden');
+                threadsPrev.classList.remove('hidden');
+                btnLine.className = "flex-1 btn-pixel bg-gray-300 text-black font-bold py-2 text-xs pixel-font";
+                btnThreads.className = "flex-1 btn-pixel bg-zinc-900 text-white font-bold py-2 text-xs pixel-font border-white";
+            }
+            generatePreviews();
+        }
+
+        function showInstallGuide() {
+            document.getElementById('guide-modal').classList.remove('hidden');
+        }
+        function closeInstallGuide() {
+            document.getElementById('guide-modal').classList.add('hidden');
+        }
+
+        function calculateTotal() {
+            const half = parseInt(document.getElementById('num-half').value) || 0;
+            const full = parseInt(document.getElementById('num-full').value) || 0;
+            const base = parseInt(document.getElementById('num-base').value) || 0;
+            const rest = parseInt(document.getElementById('num-rest').value) || 0;
+
+            const total = half + full + base + rest;
+            document.getElementById('display-total').innerText = total;
+            generatePreviews();
+        }
+
+        function toggleCustomLeave() {
+            const select = document.getElementById('leave-reason-type');
+            const customInput = document.getElementById('leave-reason-custom');
+            if (select.value === 'custom') {
+                customInput.classList.remove('hidden');
+            } else {
+                customInput.classList.add('hidden');
+            }
+        }
+
+        function addItem(type) {
+            if (type === 'trial') {
+                const name = document.getElementById('trial-name').value.trim();
+                const status = document.getElementById('trial-status').value.trim();
+                if (!name) return alert('請輸入姓名');
+                state.trialList.push({ name, status });
+                document.getElementById('trial-name').value = '';
+                document.getElementById('trial-status').value = '';
+                renderList('trial');
+            } else if (type === 'leave') {
+                const name = document.getElementById('leave-name').value.trim();
+                const typeSelect = document.getElementById('leave-reason-type').value;
+                const reason = typeSelect === 'custom' ? document.getElementById('leave-reason-custom').value.trim() : typeSelect;
+                if (!name) return alert('請輸入姓名');
+                state.leaveList.push({ name, reason });
+                document.getElementById('leave-name').value = '';
+                document.getElementById('leave-reason-custom').value = '';
+                renderList('leave');
+            } else if (type === 'in') {
+                const name = document.getElementById('in-name').value.trim();
+                if (!name) return alert('請輸入姓名');
+                state.inList.push(name);
+                document.getElementById('in-name').value = '';
+                renderList('in');
+            } else if (type === 'out') {
+                const name = document.getElementById('out-name').value.trim();
+                const reason = document.getElementById('out-reason').value.trim();
+                if (!name) return alert('請輸入姓名');
+                state.outList.push({ name, reason });
+                document.getElementById('out-name').value = '';
+                document.getElementById('out-reason').value = '';
+                renderList('out');
+            } else if (type === 'note') {
+                const name = document.getElementById('note-name').value.trim();
+                const desc = document.getElementById('note-desc').value.trim();
+                if (!name) return alert('請輸入姓名');
+                state.noteList.push({ name, desc });
+                document.getElementById('note-name').value = '';
+                document.getElementById('note-desc').value = '';
+                renderList('note');
+            }
+            generatePreviews();
+        }
+
+        function removeItem(type, index) {
+            if (type === 'trial') state.trialList.splice(index, 1);
+            if (type === 'leave') state.leaveList.splice(index, 1);
+            if (type === 'in') state.inList.splice(index, 1);
+            if (type === 'out') state.outList.splice(index, 1);
+            if (type === 'note') state.noteList.splice(index, 1);
+            renderList(type);
+            generatePreviews();
+        }
+
+        function renderList(type) {
+            const ul = document.getElementById(`list-${type}`);
+            ul.innerHTML = '';
+            let data = state[`${type}List`];
+            
+            data.forEach((item, index) => {
+                const li = document.createElement('li');
+                li.className = "flex justify-between items-center bg-white border-2 border-black p-1 text-black font-bold text-xs";
+                
+                let text = '';
+                const numIdx = index + 1;
+                if (type === 'trial') text = `${numIdx}. ${item.name} - ${item.status}`;
+                else if (type === 'leave') text = `${numIdx}. ${item.name} (${item.reason})`;
+                else if (type === 'in') text = `${numIdx}. ${item}`;
+                else if (type === 'out') text = `${numIdx}. ${item.name} - ${item.reason}`;
+                else if (type === 'note') text = `${numIdx}. ${item.name}: ${item.desc}`;
+
+                li.innerHTML = `<span>${text}</span><button onclick="removeItem('${type}', ${index})" class="text-red-600 font-black hover:bg-red-200 px-1 border border-black text-[10px]">X</button>`;
+                ul.appendChild(li);
+            });
+        }
+
+        function syncFormToState() {
+            state.date = document.getElementById('input-date').value;
+            state.bed = document.getElementById('num-bed').value;
+            state.half = document.getElementById('num-half').value;
+            state.full = document.getElementById('num-full').value;
+            state.base = document.getElementById('num-base').value;
+            state.rest = document.getElementById('num-rest').value;
+            state.halfList = document.getElementById('input-half-list').value;
+        }
+
+        function syncStateToForm() {
+            document.getElementById('input-date').value = state.date || '';
+            document.getElementById('num-bed').value = state.bed !== undefined ? state.bed : '';
+            document.getElementById('num-half').value = state.half !== undefined ? state.half : '';
+            document.getElementById('num-full').value = state.full !== undefined ? state.full : '';
+            document.getElementById('num-base').value = state.base !== undefined ? state.base : '';
+            document.getElementById('num-rest').value = state.rest !== undefined ? state.rest : '';
+            document.getElementById('input-half-list').value = state.halfList || '';
+            calculateTotal();
+
+            renderList('trial');
+            renderList('leave');
+            renderList('in');
+            renderList('out');
+            renderList('note');
+            generatePreviews();
+        }
+
+        function downloadSelfApp() {
+            const htmlContent = document.documentElement.outerHTML;
+            const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.href = url;
+            downloadAnchor.download = `old_day_attendance_install_edition.html`;
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            document.body.removeChild(downloadAnchor);
+            setTimeout(() => URL.revokeObjectURL(url), 500);
+            
+            showInstallGuide();
+        }
+
+        function exportData() {
+            syncFormToState();
+            const dataStr = JSON.stringify(state, null, 2);
+            const blob = new Blob([dataStr], { type: "application/json;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.href = url;
+            downloadAnchor.download = `old_day_attendance_${state.date || 'data'}.json`;
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            document.body.removeChild(downloadAnchor);
+            setTimeout(() => URL.revokeObjectURL(url), 500);
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const fileReader = new FileReader();
+            fileReader.readAsText(file, "UTF-8");
+            fileReader.onload = function (e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    state = {
+                        date: imported.date || new Date().toISOString().split('T')[0],
+                        bed: imported.bed !== undefined ? imported.bed : "",
+                        half: imported.half !== undefined ? imported.half : "",
+                        full: imported.full !== undefined ? imported.full : "",
+                        base: imported.base !== undefined ? imported.base : "",
+                        rest: imported.rest !== undefined ? imported.rest : "",
+                        halfList: imported.halfList || '',
+                        trialList: Array.isArray(imported.trialList) ? imported.trialList : [],
+                        leaveList: Array.isArray(imported.leaveList) ? imported.leaveList : [],
+                        inList: Array.isArray(imported.inList) ? imported.inList : [],
+                        outList: Array.isArray(imported.outList) ? imported.outList : [],
+                        noteList: Array.isArray(imported.noteList) ? imported.noteList : []
+                    };
+                    syncStateToForm();
+                    alert('✨ 冒險資料成功匯入！');
+                } catch (err) {
+                    alert('❌ 檔案格式錯誤，無法解析！');
+                }
+                event.target.value = '';
+            };
+        }
+
+        // 維持文字格式完全不變
+        function buildSummaryText() {
+            syncFormToState();
+            const halfNum = parseInt(state.half) || 0;
+            const fullNum = parseInt(state.full) || 0;
+            const baseNum = parseInt(state.base) || 0;
+            const restNum = parseInt(state.rest) || 0;
+            const total = halfNum + fullNum + baseNum + restNum;
+
+            let txt = `🍄 【老日出席統計報告】 🍄\n`;
+            txt += `📅 日期：${state.date}\n`;
+            txt += `────────────────\n`;
+            txt += `🛏️ 佔床數：${state.bed !== "" ? state.bed : 0}\n`;
+            txt += `⏳ 半天出席：${state.half !== "" ? state.half : 0}\n`;
+            txt += `☀️ 整天出席：${state.full !== "" ? state.full : 0}\n`;
+            txt += `🏰 據點人數：${state.base !== "" ? state.base : 0}\n`;
+            txt += `💤 休息：${state.rest !== "" ? state.rest : 0}\n`;
+            txt += `👑 總人數：${total}\n`;
+            txt += `────────────────\n`;
+
+            if (state.halfList) {
+                txt += `⏳ 半天名單：\n${state.halfList}\n`;
+            }
+
+            if (state.leaveList.length > 0) {
+                txt += `📋 請假名單：\n`;
+                state.leaveList.forEach((i, idx) => txt += `${idx + 1}. ${i.name}：${i.reason}\n`);
+            }
+
+            if (state.trialList.length > 0) {
+                txt += `🦖 試行名單：\n`;
+                state.trialList.forEach((i, idx) => txt += `${idx + 1}. ${i.name} (${i.status})\n`);
+            }
+
+            if (state.inList.length > 0) {
+                txt += `🟢 入院名單：\n`;
+                state.inList.forEach((i, idx) => txt += `${idx + 1}. ${i}\n`);
+            }
+
+            if (state.outList.length > 0) {
+                txt += `🔴 出院名單：\n`;
+                state.outList.forEach((i, idx) => txt += `${idx + 1}. ${i.name} (${i.reason})\n`);
+            }
+
+            if (state.noteList.length > 0) {
+                txt += `📝 備註事項：\n`;
+                state.noteList.forEach((i, idx) => txt += `${idx + 1}. ${i.name}：${i.desc}\n`);
+            }
+
+            return txt;
+        }
+
+        function generatePreviews() {
+            const summary = buildSummaryText();
+            document.getElementById('line-content-text').innerText = summary;
+            document.getElementById('threads-content-text').innerText = summary;
+            document.getElementById('threads-date-display').innerText = state.date + " · 剛剛";
+        }
+
+        // 核心修正：將圖片渲染到互動 Modal，確保可以右鍵/長按
+        function downloadImage(elementId, btnElement) {
+            const element = document.getElementById(elementId);
+            const originalHtml = btnElement.innerHTML;
+            
+            // 變更按鈕為讀取狀態
+            btnElement.innerHTML = `<span class="text-[10px]">⏳</span> 處理中...`;
+            btnElement.disabled = true;
+
+            // 使用高畫質 (scale: 3) 確保文字清晰
+            html2canvas(element, { scale: 3, backgroundColor: null, useCORS: true }).then(canvas => {
+                currentImageUrl = canvas.toDataURL('image/png');
+                currentImageDate = state.date;
+                
+                // 建立乾淨的 Image 元素
+                const img = document.createElement('img');
+                img.src = currentImageUrl;
+                img.className = "w-full h-auto block touch-allow-save";
+                img.alt = "老日出席統計截圖";
+                
+                // 放入彈跳視窗
+                const container = document.getElementById('image-modal-content');
+                container.innerHTML = '';
+                container.appendChild(img);
+                
+                // 顯示彈跳視窗
+                document.getElementById('image-modal').classList.remove('hidden');
+
+                // 恢復按鈕狀態
+                btnElement.innerHTML = originalHtml;
+                btnElement.disabled = false;
+            }).catch(err => {
+                console.error("生成圖片錯誤:", err);
+                alert("圖片產生失敗，請稍後再試。");
+                btnElement.innerHTML = originalHtml;
+                btnElement.disabled = false;
+            });
+        }
+
+        // 備用直接下載方案
+        function triggerDirectDownload() {
+            if(!currentImageUrl) return;
+            const link = document.createElement('a');
+            link.download = `old_day_attendance_${currentImageDate}.png`;
+            link.href = currentImageUrl;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // 關閉圖片視窗
+        function closeImageModal() {
+            document.getElementById('image-modal').classList.add('hidden');
+            document.getElementById('image-modal-content').innerHTML = ''; // 清除記憶體佔用
+        }
+
+        // 初始載入預覽
+        generatePreviews();
+    </script>
+</body>
+</html>
