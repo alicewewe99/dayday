@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Calendar, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { Calculator, Calendar, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import type { AttendanceState } from '../types/attendance';
 import { computeTotalAttendance } from '../utils/summaryBuilder';
+import { NumericKeypad, type NumericFieldKey } from './NumericKeypad';
 
 interface AttendanceFormProps {
   state: AttendanceState;
@@ -39,13 +40,16 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
   const [noteDesc, setNoteDesc] = useState('');
 
   const [confirmReset, setConfirmReset] = useState(false);
+  const [keypadOpen, setKeypadOpen] = useState(false);
+  const [activeNumericField, setActiveNumericField] = useState<NumericFieldKey>('bed');
 
   const total = computeTotalAttendance(state);
 
-  const handleNumberChange = (field: 'bed' | 'half' | 'full' | 'base' | 'rest', value: string) => {
+  const handleNumberChange = (field: NumericFieldKey, value: string) => {
+    const digitsOnly = value.replace(/[^0-9]/g, '').slice(0, 4);
     onChangeState((prev) => ({
       ...prev,
-      [field]: value,
+      [field]: digitsOnly,
     }));
   };
 
@@ -143,37 +147,53 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
               切換日期將自動讀取或建立當日紀錄
             </p>
           </div>
-          {!confirmReset ? (
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setConfirmReset(true)}
-              className="wobbly-btn flex items-center gap-1.5 bg-[#FFFDF8] px-3 py-1.5 text-xs font-bold text-[#66584D] hover:text-[#B84A42] min-h-[40px]"
+              onClick={() => setKeypadOpen((prev) => !prev)}
+              aria-expanded={keypadOpen}
+              className={`wobbly-btn flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold min-h-[40px] ${
+                keypadOpen
+                  ? 'bg-[#2D241E] text-[#FFFDF8]'
+                  : 'bg-[#FFFDF8] text-[#2D241E]'
+              }`}
             >
-              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>清空今日</span>
+              <Calculator className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>數字鍵盤</span>
             </button>
-          ) : (
-            <div className="flex items-center gap-2">
+
+            {!confirmReset ? (
               <button
                 type="button"
-                onClick={() => {
-                  onResetDay();
-                  setConfirmReset(false);
-                  onNotify('已清空當日填寫內容');
-                }}
-                className="wobbly-btn bg-[#B84A42] px-3 py-1.5 text-xs font-bold text-white min-h-[40px]"
+                onClick={() => setConfirmReset(true)}
+                className="wobbly-btn flex items-center gap-1.5 bg-[#FFFDF8] px-3 py-1.5 text-xs font-bold text-[#66584D] hover:text-[#B84A42] min-h-[40px]"
               >
-                確認清空
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>清空今日</span>
               </button>
-              <button
-                type="button"
-                onClick={() => setConfirmReset(false)}
-                className="wobbly-btn bg-[#FFFDF8] px-3 py-1.5 text-xs font-bold text-[#2D241E] min-h-[40px]"
-              >
-                取消
-              </button>
-            </div>
-          )}
+            ) : (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onResetDay();
+                    setConfirmReset(false);
+                    onNotify('已清空當日填寫內容');
+                  }}
+                  className="wobbly-btn bg-[#B84A42] px-3 py-1.5 text-xs font-bold text-white min-h-[40px]"
+                >
+                  確認清空
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmReset(false)}
+                  className="wobbly-btn bg-[#FFFDF8] px-3 py-1.5 text-xs font-bold text-[#2D241E] min-h-[40px]"
+                >
+                  取消
+                </button>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Saved Date Switcher */}
@@ -220,13 +240,16 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
             </label>
             <input
               id="num-bed"
-              type="number"
-              min="0"
+              type="text"
               inputMode="numeric"
+              pattern="[0-9]*"
               placeholder="0"
               value={state.bed}
+              onFocus={() => setActiveNumericField('bed')}
               onChange={(e) => handleNumberChange('bed', e.target.value)}
-              className="wobbly-input w-full px-3 py-2 text-sm font-numeral text-[#2D241E] min-h-[44px]"
+              className={`wobbly-input w-full px-3 py-2 text-sm font-numeral text-[#2D241E] min-h-[44px] ${
+                keypadOpen && activeNumericField === 'bed' ? 'ring-2 ring-[#B84A42]' : ''
+              }`}
             />
           </div>
 
@@ -236,13 +259,16 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
             </label>
             <input
               id="num-half"
-              type="number"
-              min="0"
+              type="text"
               inputMode="numeric"
+              pattern="[0-9]*"
               placeholder="0"
               value={state.half}
+              onFocus={() => setActiveNumericField('half')}
               onChange={(e) => handleNumberChange('half', e.target.value)}
-              className="wobbly-input w-full px-3 py-2 text-sm font-numeral text-[#2D241E] min-h-[44px]"
+              className={`wobbly-input w-full px-3 py-2 text-sm font-numeral text-[#2D241E] min-h-[44px] ${
+                keypadOpen && activeNumericField === 'half' ? 'ring-2 ring-[#B84A42]' : ''
+              }`}
             />
           </div>
 
@@ -252,13 +278,16 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
             </label>
             <input
               id="num-full"
-              type="number"
-              min="0"
+              type="text"
               inputMode="numeric"
+              pattern="[0-9]*"
               placeholder="0"
               value={state.full}
+              onFocus={() => setActiveNumericField('full')}
               onChange={(e) => handleNumberChange('full', e.target.value)}
-              className="wobbly-input w-full px-3 py-2 text-sm font-numeral text-[#2D241E] min-h-[44px]"
+              className={`wobbly-input w-full px-3 py-2 text-sm font-numeral text-[#2D241E] min-h-[44px] ${
+                keypadOpen && activeNumericField === 'full' ? 'ring-2 ring-[#B84A42]' : ''
+              }`}
             />
           </div>
 
@@ -268,13 +297,16 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
             </label>
             <input
               id="num-base"
-              type="number"
-              min="0"
+              type="text"
               inputMode="numeric"
+              pattern="[0-9]*"
               placeholder="0"
               value={state.base}
+              onFocus={() => setActiveNumericField('base')}
               onChange={(e) => handleNumberChange('base', e.target.value)}
-              className="wobbly-input w-full px-3 py-2 text-sm font-numeral text-[#2D241E] min-h-[44px]"
+              className={`wobbly-input w-full px-3 py-2 text-sm font-numeral text-[#2D241E] min-h-[44px] ${
+                keypadOpen && activeNumericField === 'base' ? 'ring-2 ring-[#B84A42]' : ''
+              }`}
             />
           </div>
 
@@ -284,16 +316,35 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
             </label>
             <input
               id="num-rest"
-              type="number"
-              min="0"
+              type="text"
               inputMode="numeric"
+              pattern="[0-9]*"
               placeholder="0"
               value={state.rest}
+              onFocus={() => setActiveNumericField('rest')}
               onChange={(e) => handleNumberChange('rest', e.target.value)}
-              className="wobbly-input w-full px-3 py-2 text-sm font-numeral text-[#2D241E] min-h-[44px]"
+              className={`wobbly-input w-full px-3 py-2 text-sm font-numeral text-[#2D241E] min-h-[44px] ${
+                keypadOpen && activeNumericField === 'rest' ? 'ring-2 ring-[#B84A42]' : ''
+              }`}
             />
           </div>
         </div>
+
+        {keypadOpen && (
+          <NumericKeypad
+            activeField={activeNumericField}
+            values={{
+              bed: state.bed,
+              half: state.half,
+              full: state.full,
+              base: state.base,
+              rest: state.rest,
+            }}
+            onSelectField={setActiveNumericField}
+            onChangeValue={handleNumberChange}
+            onClose={() => setKeypadOpen(false)}
+          />
+        )}
 
         <div className="flex items-center justify-between px-4 py-3 bg-[#F4E4CE]/70 border-2 border-[#2D241E] rounded-xl">
           <span className="text-sm font-bold text-[#2D241E]">
