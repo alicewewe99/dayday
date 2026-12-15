@@ -12,8 +12,18 @@ import { useAttendanceStore } from './hooks/useAttendanceStore';
 import type { MobileTab } from './types/attendance';
 
 export default function App() {
-  const { state, setState, switchDate, importState, resetCurrentDay, savedDates } =
-    useAttendanceStore();
+  const {
+    state,
+    setState,
+    switchDate,
+    updateDateOnly,
+    importState,
+    resetCurrentDay,
+    deleteHistoryDate,
+    deleteAllHistory,
+    hasSavedRecord,
+    savedDates,
+  } = useAttendanceStore();
 
   const [mobileTab, setMobileTab] = useState<MobileTab>('edit');
   const [modalImage, setModalImage] = useState<{ url: string; date: string } | null>(null);
@@ -48,8 +58,9 @@ export default function App() {
     reader.onload = (e) => {
       try {
         const parsed = JSON.parse(String(e.target?.result || '{}'));
-        importState(parsed);
-        showToast('已成功匯入出席紀錄');
+        const importedDate = importState(parsed);
+        setMobileTab('edit');
+        showToast(`已匯入 ${importedDate} 紀錄，可直接繼續編輯！`);
       } catch {
         showToast('檔案格式錯誤，請確認為有效的 JSON 備份檔');
       }
@@ -126,6 +137,10 @@ export default function App() {
               savedDates={savedDates}
               onChangeState={setState}
               onSwitchDate={switchDate}
+              onUpdateDateOnly={updateDateOnly}
+              onDeleteHistoryDate={deleteHistoryDate}
+              onDeleteAllHistory={deleteAllHistory}
+              hasSavedRecord={hasSavedRecord}
               onResetDay={resetCurrentDay}
               onNotify={showToast}
             />

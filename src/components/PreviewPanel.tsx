@@ -252,7 +252,7 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({
       <div className="wobbly-card wash-frost p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="text-xs text-[#66584D]">
           <div className="font-bold text-[#2D241E]">資料備份與還原</div>
-          <div>可匯出 JSON 檔案跨裝置備份</div>
+          <div>可匯出備份，或匯入後繼續編輯與調整日期</div>
         </div>
         <div className="flex items-center gap-2">
           <button

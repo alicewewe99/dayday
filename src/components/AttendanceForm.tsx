@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Calculator, Calendar, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { Calculator, Calendar, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import type { AttendanceState } from '../types/attendance';
+import { isRecordEmpty } from '../hooks/useAttendanceStore';
 import { computeTotalAttendance } from '../utils/summaryBuilder';
 import { NumericKeypad, type NumericFieldKey } from './NumericKeypad';
 
@@ -9,6 +10,10 @@ interface AttendanceFormProps {
   savedDates: string[];
   onChangeState: React.Dispatch<React.SetStateAction<AttendanceState>>;
   onSwitchDate: (date: string) => void;
+  onUpdateDateOnly: (date: string) => void;
+  onDeleteHistoryDate: (date: string) => void;
+  onDeleteAllHistory: () => void;
+  hasSavedRecord: (date: string) => boolean;
   onResetDay: () => void;
   onNotify: (message: string) => void;
 }
@@ -20,6 +25,10 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
   savedDates,
   onChangeState,
   onSwitchDate,
+  onUpdateDateOnly,
+  onDeleteHistoryDate,
+  onDeleteAllHistory,
+  hasSavedRecord,
   onResetDay,
   onNotify,
 }) => {
@@ -40,6 +49,9 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
   const [noteDesc, setNoteDesc] = useState('');
 
   const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmDeleteAllHistory, setConfirmDeleteAllHistory] = useState(false);
+  const [pendingDeleteDate, setPendingDeleteDate] = useState<string | null>(null);
+  const [dateSwitchPrompt, setDateSwitchPrompt] = useState<string | null>(null);
   const [keypadOpen, setKeypadOpen] = useState(false);
   const [activeNumericField, setActiveNumericField] = useState<NumericFieldKey>('bed');
 
@@ -196,27 +208,156 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
           </div>
         </div>
 
-        {/* Saved Date Switcher */}
+        {/* Saved Date Switcher & History Management */}
         {savedDates.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-[#66584D] flex items-center gap-1 shrink-0">
-              <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
-              已存日期：
+          <div className="space-y-2 p-3 bg-[#FFFDF8]/70 border border-[#2D241E]/25 rounded-xl">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="text-[#66584D] font-bold flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>歷史紀錄（點擊日期可繼續編輯，點 × 可刪除）：</span>
+              </span>
+
+              {!confirmDeleteAllHistory ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmDeleteAllHistory(true);
+                    setPendingDeleteDate(null);
+                  }}
+                  className="text-xs font-bold text-[#B84A42] hover:underline underline-offset-4 cursor-pointer"
+                >
+                  刪除全部歷史
+                </button>
+              ) : (
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[#B84A42] font-bold">確定清空所有歷史？</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onDeleteAllHistory();
+                      setConfirmDeleteAllHistory(false);
+                      setPendingDeleteDate(null);
+                      setDateSwitchPrompt(null);
+                      onNotify('已刪除所有歷史紀錄');
+                    }}
+                    className="px-2 py-0.5 rounded bg-[#B84A42] text-white font-bold text-xs cursor-pointer"
+                  >
+                    確認刪除
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteAllHistory(false)}
+                    className="px-2 py-0.5 rounded bg-[#F2E9D8] text-[#2D241E] font-bold text-xs cursor-pointer"
+                  >
+                    取消
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {savedDates.map((d) => {
+                const isActive = d === state.date;
+                const isPendingDelete = pendingDeleteDate === d;
+                return (
+                  <div
+                    key={d}
+                    className={`inline-flex items-center rounded-lg border text-xs font-numeral transition-colors ${
+                      isActive
+                        ? 'bg-[#2D241E] text-[#FFFDF8] border-[#2D241E] font-bold'
+                        : 'bg-[#FFFDF8] text-[#2D241E] border-[#2D241E]/35 hover:border-[#2D241E]'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSwitchDate(d);
+                        setDateSwitchPrompt(null);
+                        setPendingDeleteDate(null);
+                      }}
+                      className="px-2.5 py-1.5 cursor-pointer"
+                    >
+                      {d}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setConfirmDeleteAllHistory(false);
+                        setPendingDeleteDate(isPendingDelete ? null : d);
+                      }}
+                      aria-label={`刪除 ${d} 的歷史資料`}
+                      title={`刪除 ${d} 的歷史資料`}
+                      className={`pr-2 pl-1 py-1.5 cursor-pointer transition-colors ${
+                        isActive
+                          ? 'text-[#F4E4CE] hover:text-[#F2D8D5]'
+                          : 'text-[#8C7B6E] hover:text-[#B84A42]'
+                      }`}
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            {pendingDeleteDate && (
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-dashed border-[#2D241E]/20 text-xs">
+                <span className="font-bold text-[#B84A42]">
+                  確定要刪除「{pendingDeleteDate}」這筆歷史紀錄嗎？
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const deleted = pendingDeleteDate;
+                      onDeleteHistoryDate(deleted);
+                      setPendingDeleteDate(null);
+                      if (dateSwitchPrompt === deleted) setDateSwitchPrompt(null);
+                      onNotify(`已刪除 ${deleted} 歷史紀錄`);
+                    }}
+                    className="wobbly-btn bg-[#B84A42] text-white px-3 py-1 text-xs font-bold"
+                  >
+                    確認刪除
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPendingDeleteDate(null)}
+                    className="wobbly-btn bg-[#FFFDF8] text-[#2D241E] px-3 py-1 text-xs font-bold"
+                  >
+                    取消
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {dateSwitchPrompt && dateSwitchPrompt === state.date && (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-[#DDE4EC]/75 border border-[#2D241E] rounded-xl text-xs">
+            <span className="text-[#2D241E] font-medium">
+              「{dateSwitchPrompt}」已有已存歷史紀錄，目前保留您的編輯內容。
             </span>
-            {savedDates.map((d) => (
+            <div className="flex items-center gap-2">
               <button
-                key={d}
                 type="button"
-                onClick={() => onSwitchDate(d)}
-                className={`px-2.5 py-1 rounded-lg border text-xs font-numeral transition-colors cursor-pointer ${
-                  d === state.date
-                    ? 'bg-[#2D241E] text-[#FFFDF8] border-[#2D241E] font-bold'
-                    : 'bg-[#FFFDF8] text-[#2D241E] border-[#2D241E]/30 hover:border-[#2D241E]'
-                }`}
+                onClick={() => {
+                  onSwitchDate(dateSwitchPrompt);
+                  setDateSwitchPrompt(null);
+                  onNotify(`已載入 ${dateSwitchPrompt} 紀錄`);
+                }}
+                className="underline font-bold text-[#4F637D] cursor-pointer"
               >
-                {d}
+                改為載入該日紀錄
               </button>
-            ))}
+              <button
+                type="button"
+                onClick={() => setDateSwitchPrompt(null)}
+                className="text-[#66584D] hover:text-[#2D241E] cursor-pointer"
+              >
+                關閉提示
+              </button>
+            </div>
           </div>
         )}
 
@@ -229,7 +370,21 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
               id="input-date"
               type="date"
               value={state.date}
-              onChange={(e) => onSwitchDate(e.target.value)}
+              onChange={(e) => {
+                const nextDate = e.target.value;
+                if (!nextDate) return;
+                if (isRecordEmpty(state) && hasSavedRecord(nextDate)) {
+                  onSwitchDate(nextDate);
+                  setDateSwitchPrompt(null);
+                  return;
+                }
+                onUpdateDateOnly(nextDate);
+                if (hasSavedRecord(nextDate)) {
+                  setDateSwitchPrompt(nextDate);
+                } else {
+                  setDateSwitchPrompt(null);
+                }
+              }}
               className="wobbly-input w-full px-3 py-2 text-sm font-numeral text-[#2D241E] min-h-[44px]"
             />
           </div>
